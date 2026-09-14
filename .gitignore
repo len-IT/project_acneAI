@@ -1,0 +1,64 @@
+﻿# Credentials and local environments
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Frontend/test caches
+node_modules/
+test-results/
+playwright-report/
+screenshots/
+
+# Datasets, training output and user history
+/data/
+/Dataset/
+/runs/
+/logs/
+/backup/
+/baocao/
+/slides/
+/reports/
+/history/
+
+# Model weights and derived arrays
+*.pt
+*.pth
+*.onnx
+*.joblib
+*.safetensors
+*.engine
+*.npz
+/models/cls_probs/
+
+# Local database and personal test media
+*.db
+*.sqlite
+*.sqlite3
+/tests/fixtures/*.jpg
+/tests/fixtures/*.jpeg
+/tests/fixtures/*.png
+/tests/fixtures/*.mjpeg
+
+# Archives and local documents
+*.zip
+*.parquet
+*.docx
+*.doc
+*.pptx
+*.ppt
+*.pdf
+*.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Keep reviewed project documentation despite local blanket rule
+*.md
+!README.md
+!DEVELOPMENT_HISTORY.md
