@@ -16,6 +16,7 @@ EXPERIMENTS = {
     "B2_full1280": {"data": "det_full_v2", "imgsz": 1280, "batch": 3},
     "C2_tile640": {"data": "det_tiles_v2", "imgsz": 640, "batch": 16},
     "M2_full1280": {"data": "det_full_v2", "imgsz": 1280, "batch": 2},
+    "S6_syed1024": {"data": "det_syed6", "imgsz": 1024, "batch": 4},
 }
 
 
