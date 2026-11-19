@@ -1,0 +1,113 @@
+{
+  "realtime_conf": 0.177,
+  "detection": {
+    "val": {
+      "goc": {
+        "images": 88,
+        "lesions": 2429,
+        "boxes_per_image": 22.477272727272727,
+        "recall_iou50": 0.5421984355701935,
+        "recall_iou30": 0.6097159324825031,
+        "precision_iou50": 0.6658240647118301,
+        "precision_iou30": 0.7487360970677452
+      },
+      "cao_1080": {
+        "images": 88,
+        "lesions": 2429,
+        "boxes_per_image": 24.65909090909091,
+        "recall_iou50": 0.515850144092219,
+        "recall_iou30": 0.6187731576780569,
+        "precision_iou50": 0.5774193548387097,
+        "precision_iou30": 0.6926267281105991
+      },
+      "cao_720": {
+        "images": 88,
+        "lesions": 2429,
+        "boxes_per_image": 21.579545454545453,
+        "recall_iou50": 0.40098806093042405,
+        "recall_iou30": 0.5302593659942363,
+        "precision_iou50": 0.5129015271195366,
+        "precision_iou30": 0.6782517114270669
+      },
+      "cao_480": {
+        "images": 88,
+        "lesions": 2429,
+        "boxes_per_image": 13.727272727272727,
+        "recall_iou50": 0.22643062988884313,
+        "recall_iou30": 0.33758748456154797,
+        "precision_iou50": 0.4552980132450331,
+        "precision_iou30": 0.6788079470198676
+      }
+    },
+    "test": {
+      "goc": {
+        "images": 238,
+        "lesions": 6041,
+        "boxes_per_image": 21.600840336134453,
+        "recall_iou50": 0.512001324284059,
+        "recall_iou30": 0.5949346134745903,
+        "precision_iou50": 0.6016339233612138,
+        "precision_iou30": 0.6990857809764637
+      },
+      "cao_1080": {
+        "images": 238,
+        "lesions": 6041,
+        "boxes_per_image": 23.23949579831933,
+        "recall_iou50": 0.5012415163052475,
+        "recall_iou30": 0.6050322794239364,
+        "precision_iou50": 0.5474597721930935,
+        "precision_iou30": 0.6608208280600253
+      },
+      "cao_720": {
+        "images": 238,
+        "lesions": 6041,
+        "boxes_per_image": 20.605042016806724,
+        "recall_iou50": 0.40605859956960766,
+        "recall_iou30": 0.525078629365999,
+        "precision_iou50": 0.5002039151712887,
+        "precision_iou30": 0.6468189233278956
+      },
+      "cao_480": {
+        "images": 238,
+        "lesions": 6041,
+        "boxes_per_image": 13.794117647058824,
+        "recall_iou50": 0.24002648568117863,
+        "recall_iou30": 0.35076974010925344,
+        "precision_iou50": 0.441669204995431,
+        "precision_iou30": 0.6454462381967713
+      }
+    }
+  },
+  "classification": {
+    "val": {
+      "samples": 532,
+      "accuracy": 0.7199248120300752,
+      "macro_recall": 0.6649144801638397,
+      "high_res_samples": 342,
+      "high_res_accuracy": 0.7456140350877193,
+      "per_class_recall": {
+        "blackhead": 0.64,
+        "whitehead": 0.7731958762886598,
+        "papule": 0.609271523178808,
+        "pustule": 0.5487804878048781,
+        "nodule": 0.5,
+        "dark_spot": 0.9182389937106918
+      }
+    },
+    "test": {
+      "samples": 1470,
+      "accuracy": 0.6891156462585034,
+      "macro_recall": 0.5685030978465838,
+      "high_res_samples": 975,
+      "high_res_accuracy": 0.7538461538461538,
+      "per_class_recall": {
+        "blackhead": 0.3076923076923077,
+        "whitehead": 0.82,
+        "papule": 0.5604395604395604,
+        "pustule": 0.4745762711864407,
+        "nodule": 0.417910447761194,
+        "dark_spot": 0.8304
+      }
+    }
+  }
+}
