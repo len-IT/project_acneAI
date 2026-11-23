@@ -1,0 +1,21 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0
+torchvision
+ultralytics==8.4.189
+timm
+pyarrow
+huggingface_hub
+pandas
+numpy
+scikit-learn
+xgboost
+joblib
+matplotlib
+seaborn
+opencv-python-headless
+pillow
+fastapi
+uvicorn[standard]
+python-multipart
+anthropic>=2.3.0
+python-dotenv>=1.0
