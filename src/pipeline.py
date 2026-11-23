@@ -10,7 +10,7 @@ from torchvision import transforms
 from ultralytics import YOLO
 
 from config import LESION_CLASSES, LESION_VI, MODELS, SEVERITY_VI
-from detector_infer import detect, parse_pass, to_work_size
+from detector_infer import detect, detect_full, parse_pass, to_work_size
 from prepare_classifier import CONTEXT, CROP_SIZE, MIN_SIDE
 from treatment_kb import FEATURES, build_advice, guideline_label
 
@@ -84,6 +84,10 @@ class AcnePipeline:
             loaded[key] = YOLO(str(path))
             loaded[key].overrides["device"] = 0 if self.device == "cuda" else "cpu"
         self.detector = loaded["b2"]
+        self.realtime_detector = loaded["b2"]
+        self.realtime_imgsz = int(config.get("realtime_imgsz", 1280))
+        self.realtime_conf = float(config.get("realtime_conf", self.conf))
+        self.realtime_views = bool(config.get("realtime_flip_views", True))
         if self.mode == "wbf" and config.get("detector_passes"):
             self.detector = [(loaded[key], size, augment) for key, size, augment in map(parse_pass, config["detector_passes"])]
         members = config.get("classifier_members") or []
@@ -107,6 +111,9 @@ class AcnePipeline:
                 self.classifiers.append((model, transform, V2_CONTEXT, V2_CROP, True))
             else:
                 self.classifiers.append((model, EVAL_TF, CONTEXT, CROP_SIZE, False))
+        realtime_member = config.get("realtime_classifier")
+        realtime_index = members.index(realtime_member) if realtime_member in members and not classifier_path else 0
+        self.realtime_classifiers = [self.classifiers[realtime_index]]
         self.severity_cnn = None
         self.severity_cnn_weight = float(config.get("severity_cnn_weight", 0.0))
         cnn_path = MODELS / "severity_cnn.pt"
@@ -130,20 +137,55 @@ class AcnePipeline:
         return joblib.load(path) if path.exists() else None
 
     @torch.no_grad()
-    def classify(self, image, boxes):
+    def classify(self, image, boxes, classifiers=None, flip_views=True):
         if len(boxes) == 0:
             return [], np.zeros((0, len(self.classes)))
+        classifiers = classifiers or self.classifiers
         total = 0
-        for model, transform, context, crop_size, four in self.classifiers:
+        for model, transform, context, crop_size, four in classifiers:
             crops = [transform(crop_box(image, box, context, crop_size)) for box in boxes]
             member = []
             for start in range(0, len(crops), 64):
                 batch = torch.stack(crops[start : start + 64]).to(self.device)
-                batch_views = views(batch, four)
+                batch_views = views(batch, four) if flip_views else [batch]
                 member.append((sum(model(v).float().softmax(1) for v in batch_views) / len(batch_views)).cpu())
             total = total + torch.cat(member)
-        probs = (total / len(self.classifiers)).numpy()
+        probs = (total / len(classifiers)).numpy()
         return [self.classes[i] for i in probs.argmax(1)], probs
+
+    def classify_realtime(self, image, boxes):
+        with torch.autocast("cuda", dtype=torch.float16, enabled=self.device == "cuda"):
+            return self.classify(image, boxes, self.realtime_classifiers, self.realtime_views)[1]
+
+    def run_realtime(self, image, session=None):
+        image = image.convert("RGB")
+        work_image, scale = to_work_size(image)
+        boxes, scores = detect_full(self.realtime_detector, work_image, self.realtime_imgsz, conf=self.realtime_conf)
+        boxes = boxes / scale
+        classified = len(boxes)
+        if session is None or len(boxes) == 0:
+            probs = self.classify_realtime(image, boxes)
+        else:
+            probs, classified = session.resolve(boxes, image.size, lambda pending: self.classify_realtime(image, pending))
+        types = [self.classes[i] for i in probs.argmax(1)] if len(boxes) else []
+        counts = Counter(types)
+        return {
+            "lesions": [
+                {
+                    "box": [round(float(v), 1) for v in box],
+                    "score": round(float(score), 3),
+                    "type": kind,
+                    "type_vi": LESION_VI[kind],
+                    "type_conf": round(float(p.max()), 3),
+                }
+                for box, score, kind, p in zip(boxes, scores, types, probs)
+            ],
+            "counts": {name: int(counts.get(name, 0)) for name in LESION_CLASSES},
+            "total_lesions": int(sum(counts.get(name, 0) for name in LESION_CLASSES if name != "dark_spot")),
+            "image_size": list(image.size),
+            "display_conf": self.realtime_conf,
+            "classified": classified,
+        }
 
     @torch.no_grad()
     def severity_cnn_probs(self, image):
