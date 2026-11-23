@@ -27,6 +27,16 @@
     <p class="lead">Chụp chính diện hoặc nghiêng, đủ sáng, không dùng filter làm mịn da.</p>
 
     <form id="form" novalidate>
+      <div class="seg source" role="radiogroup" aria-label="Nguồn ảnh">
+        <label><input type="radio" name="source" value="upload" checked><span>Tải ảnh lên</span></label>
+        <label><input type="radio" name="source" value="camera"><span>Camera trực tiếp</span></label>
+      </div>
+
+      <div class="camera-box" id="cameraBox" hidden>
+        <button class="secondary" id="cameraToggle" type="button">Bật camera</button>
+        <p class="hint" id="cameraHint">Đưa mặt lại gần, đủ sáng và giữ yên vài giây. Nốt mụn được khoanh ngay trên hình camera.</p>
+      </div>
+
       <label class="drop" id="drop" for="file">
         <input id="file" name="image" type="file" accept="image/jpeg,image/png,image/webp">
         <span class="drop-icon" aria-hidden="true">
@@ -73,7 +83,13 @@
         <p class="hint" id="modeHint">Chỉ khoanh nốt mô hình khá chắc chắn. Ít khoanh nhầm, nhưng có thể bỏ sót nốt mờ.</p>
       </fieldset>
 
+      <label class="check save-history">
+        <input type="checkbox" name="save_history" value="1" checked>
+        <span>Lưu kết quả vào lịch sử</span>
+      </label>
+
       <button class="primary" id="submit" type="submit" disabled>Phân tích ảnh</button>
+      <button class="primary" id="capture" type="button" disabled hidden>Chụp và phân tích đầy đủ</button>
       <p class="error" id="error" role="alert" hidden></p>
     </form>
   </aside>
@@ -83,6 +99,29 @@
       <p class="empty-title">Chưa có ảnh</p>
       <p>Chọn một ảnh khuôn mặt ở bên trái. Mỗi nốt mụn tìm thấy sẽ được khoanh theo màu của loại mụn.</p>
       <ul class="legend-preview" id="legendPreview"></ul>
+    </div>
+
+    <div class="live" id="live" hidden>
+      <div class="live-wrap">
+        <div class="live-frame" id="liveFrame" hidden>
+          <video id="video" autoplay playsinline muted></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <span class="live-badge" id="liveBadge" hidden>Trực tiếp</span>
+        <div class="live-idle" id="liveIdle">
+          <p class="empty-title">Camera đang tắt</p>
+          <p>Bấm “Bật camera” ở bên trái và cho phép trình duyệt dùng camera.</p>
+        </div>
+      </div>
+      <p class="meta" id="liveMeta"></p>
+      <div class="block live-block">
+        <div class="block-head">
+          <h2>Đang thấy trên khung hình</h2>
+          <span class="muted" id="liveTotal">Chưa có khung hình</span>
+        </div>
+        <ul class="live-counts" id="liveCounts"></ul>
+        <p class="hint">Chế độ camera chỉ chạy một lượt phát hiện và một bộ phân loại để kịp tốc độ, nên kém ổn định hơn phân tích ảnh và số nốt thay đổi theo từng khung hình. Mức độ và phác đồ chỉ có khi bấm “Chụp và phân tích đầy đủ”.</p>
+      </div>
     </div>
 
     <div class="viewer" id="viewer" hidden>
@@ -141,7 +180,26 @@
   </section>
 </main>
 
+<div class="history-wrap">
+  <section class="panel history" id="history" aria-labelledby="historyTitle">
+    <div class="block-head">
+      <h2 id="historyTitle">Lịch sử phân tích</h2>
+      <span class="muted" id="historyTotal"></span>
+    </div>
+    <p class="hint">Ảnh và kết quả của mỗi lần phân tích được lưu trên máy đang chạy web. Bấm vào một lần để xem lại khoanh vùng, sổ đếm, mức độ và phác đồ.</p>
+    <p class="history-empty" id="historyEmpty">Chưa có lần phân tích nào được lưu.</p>
+    <ul class="history-list" id="historyList"></ul>
+    <div class="history-actions">
+      <button class="secondary" id="historyMore" type="button" hidden>Xem thêm</button>
+      <button class="danger" id="historyClear" type="button" hidden>Xóa toàn bộ lịch sử</button>
+    </div>
+    <p class="error" id="historyError" role="status" hidden></p>
+  </section>
+</div>
+
 <footer class="foot">Mô hình: YOLO11 phát hiện nốt mụn · CNN phân loại 6 loại · mô hình gợi ý phác đồ huấn luyện trên dữ liệu ACNE04 và phác đồ AAD 2024 / Bộ Y tế · trợ lý hỏi đáp dùng Claude API.</footer>
 <script src="/static/app.js"></script>
+<script src="/static/camera.js"></script>
+<script src="/static/history.js"></script>
 </body>
 </html>
