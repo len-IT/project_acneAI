@@ -27,7 +27,15 @@ document.getElementById("legendPreview").innerHTML = TYPES.map(
   (t) => `<li><span class="swatch" style="border-color:${colorOf(t.key)}"></span>${t.label}</li>`
 ).join("");
 
+const MODE_HINTS = {
+  0: "Chỉ khoanh nốt mô hình khá chắc chắn. Ít khoanh nhầm, nhưng có thể bỏ sót nốt mờ.",
+  1: "Khoanh cả vùng nghi ngờ để ít bỏ sót nốt (tìm được khoảng 82% số nốt), đổi lại nhiều khung khoanh nhầm hơn.",
+};
+
 form.addEventListener("change", (event) => {
+  if (event.target.name === "screening") {
+    document.getElementById("modeHint").textContent = MODE_HINTS[event.target.value];
+  }
   if (event.target.name === "is_female") {
     pregnantRow.hidden = event.target.value !== "1";
     if (pregnantRow.hidden) pregnantRow.querySelector("input").checked = false;
@@ -97,6 +105,8 @@ function draw() {
     if (hidden.has(lesion.type)) continue;
     const [x1, y1, x2, y2] = lesion.box;
     const pad = stroke * 1.5;
+    ctx.lineWidth = lesion.suspect ? Math.max(1, stroke * 0.6) : stroke;
+    ctx.globalAlpha = lesion.suspect ? 0.6 : 1;
     ctx.strokeStyle = colorOf(lesion.type);
     ctx.setLineDash(lesion.type_confident === false ? [stroke * 2.5, stroke * 1.8] : []);
     ctx.beginPath();
@@ -104,6 +114,8 @@ function draw() {
     ctx.stroke();
   }
   ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = stroke;
 }
 
 function renderLedger() {
@@ -129,6 +141,13 @@ function renderLedger() {
   const note = document.getElementById("uncertainNote");
   note.hidden = !uncertain;
   note.textContent = `${uncertain} nốt viền nét đứt: mô hình chưa chắc chắn về loại, nên xem kỹ hoặc hỏi bác sĩ.`;
+  const screeningNote = document.getElementById("screeningNote");
+  screeningNote.hidden = result.mode !== "screening";
+  if (result.mode === "screening") {
+    screeningNote.textContent =
+      `Chế độ sàng lọc: khoanh ${result.lesions.length} vùng, trong đó ${result.suspect_lesions} vùng nghi ngờ viền mảnh, mờ. ` +
+      "Số đếm, mức độ và phác đồ vẫn tính theo chế độ chính xác.";
+  }
 }
 
 function escapeHtml(text) {
@@ -152,6 +171,104 @@ function renderSeverity() {
   document.getElementById("sevName").textContent = result.severity_vi;
 }
 
+const assistantBox = document.getElementById("assistant");
+const chatLog = document.getElementById("chatLog");
+const askForm = document.getElementById("askForm");
+const askInput = document.getElementById("askInput");
+let assistantEnabled = false;
+let chatHistory = [];
+let asking = false;
+
+fetch("/api/health")
+  .then((response) => response.json())
+  .then((health) => {
+    assistantEnabled = Boolean(health.assistant);
+  })
+  .catch(() => {});
+
+function renderAnswer(text) {
+  const inline = (line) =>
+    escapeHtml(line)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<em>$2</em>");
+  const html = [];
+  let list = [];
+  const flush = () => {
+    if (list.length) html.push(`<ul>${list.join("")}</ul>`);
+    list = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (/^[-•*]\s+/.test(line)) {
+      list.push(`<li>${inline(line.replace(/^[-•*]\s+/, ""))}</li>`);
+      continue;
+    }
+    flush();
+    if (line) html.push(`<p>${inline(line.replace(/^#+\s*/, ""))}</p>`);
+  }
+  flush();
+  return html.join("");
+}
+
+function addBubble(kind, html) {
+  const bubble = document.createElement("div");
+  bubble.className = `bubble ${kind}`;
+  bubble.innerHTML = html;
+  chatLog.appendChild(bubble);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return bubble;
+}
+
+function setAsking(value) {
+  asking = value;
+  document.getElementById("askButton").disabled = value;
+  document.querySelectorAll("#chips button").forEach((button) => (button.disabled = value));
+}
+
+function resetAssistant() {
+  chatHistory = [];
+  chatLog.innerHTML = "";
+  askInput.value = "";
+  assistantBox.hidden = !assistantEnabled;
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (!question || asking || !result) return;
+  setAsking(true);
+  addBubble("user", escapeHtml(question));
+  const waiting = addBubble("bot wait", "Trợ lý đang soạn câu trả lời…");
+  try {
+    const response = await fetch("/api/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ result, question, history: chatHistory }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "Trợ lý chưa trả lời được, hãy thử lại.");
+    waiting.className = "bubble bot";
+    waiting.innerHTML = renderAnswer(body.answer);
+    chatHistory.push({ role: "user", content: question }, { role: "assistant", content: body.answer });
+  } catch (error) {
+    waiting.className = "bubble bot fail";
+    waiting.textContent = error.message === "Failed to fetch" ? "Không kết nối được máy chủ." : error.message;
+  } finally {
+    setAsking(false);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+}
+
+document.getElementById("chips").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-q]");
+  if (button) ask(button.dataset.q);
+});
+askForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const question = askInput.value;
+  askInput.value = "";
+  ask(question);
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!fileInput.files[0]) {
@@ -167,6 +284,7 @@ form.addEventListener("submit", async (event) => {
     data.set("image", fileInput.files[0]);
     data.set("pregnant", form.pregnant.checked ? "1" : "0");
     data.set("sensitive_skin", form.sensitive_skin.checked ? "1" : "0");
+    data.set("screening", form.screening.value);
     const response = await fetch("/api/analyze", { method: "POST", body: data });
     const body = await response.json();
     if (!response.ok) throw new Error(body.detail || "Máy chủ không xử lý được ảnh.");
@@ -176,6 +294,7 @@ form.addEventListener("submit", async (event) => {
     renderLedger();
     renderSeverity();
     renderRegimen();
+    resetAssistant();
     document.getElementById("results").hidden = false;
     document.getElementById("lowRes").hidden = !body.low_resolution;
     document.getElementById("meta").textContent =
