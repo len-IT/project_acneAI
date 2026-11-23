@@ -1,0 +1,20 @@
+{
+  "detector": "B2_full1280",
+  "detector_mode": "wbf",
+  "detector_imgsz": 1280,
+  "detector_passes": [
+    "b2_1280",
+    "b2_1280_tta",
+    "b2_1536"
+  ],
+  "detector_conf": 0.171,
+  "classifier": "ensemble_v2",
+  "classifier_members": [
+    "cnxs22k_288",
+    "dinov2b_224",
+    "dinov2b_224_clean",
+    "v1_convnext_small"
+  ],
+  "classifier_conf_threshold": 0.64,
+  "severity_cnn_weight": 0.8
+}
