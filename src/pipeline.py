@@ -76,6 +76,8 @@ class AcnePipeline:
         self.imgsz = config.get("detector_imgsz", 640)
         self.conf = conf if conf is not None else config.get("detector_conf", 0.3)
         self.type_threshold = float(config.get("classifier_conf_threshold", 0.0))
+        self.screening_conf = float(config.get("screening_conf", 0.05))
+        self.screening_input_conf = float(config.get("screening_input_conf", 0.01))
         weights = {"b2": detector_path or MODELS / "detector.pt", **{k: MODELS / v for k, v in config.get("detector_weights", {}).items()}}
         loaded = {}
         for key, path in weights.items():
@@ -158,7 +160,7 @@ class AcnePipeline:
         types, probs = self.classify(image, boxes)
         return boxes, scores, types, probs, image.width * image.height
 
-    def run(self, image, profile=None):
+    def run(self, image, profile=None, screening=False):
         profile = profile or {}
         image = image.convert("RGB")
         boxes, scores, types, probs, image_area = self.analyze_lesions(image)
@@ -192,18 +194,16 @@ class AcnePipeline:
             confidence = float(proba.max())
         else:
             label, confidence = guideline_label(row), 1.0
-        lesions = [
-            {
-                "box": [round(float(v), 1) for v in box],
-                "score": round(float(score), 3),
-                "type": kind,
-                "type_vi": LESION_VI[kind],
-                "type_conf": round(float(p.max()), 3),
-                "type_confident": bool(p.max() >= self.type_threshold),
+        lesions = self.lesion_list(boxes, scores, types, probs, keep)
+        mode_info = {"mode": "accurate", "display_conf": self.conf}
+        if screening:
+            s_boxes, s_scores, s_types, s_probs, _ = self.analyze_lesions(image, low_conf=self.screening_input_conf)
+            lesions = self.lesion_list(s_boxes, s_scores, s_types, s_probs, s_scores >= self.screening_conf)
+            mode_info = {
+                "mode": "screening",
+                "display_conf": self.screening_conf,
+                "suspect_lesions": sum(lesion["suspect"] for lesion in lesions),
             }
-            for box, score, kind, p, k in zip(boxes, scores, types, probs, keep)
-            if k
-        ]
         return {
             "lesions": lesions,
             "counts": {name: counts[name] for name in LESION_CLASSES},
@@ -215,4 +215,20 @@ class AcnePipeline:
             "image_size": list(image.size),
             "uncertain_lesions": sum(not lesion["type_confident"] for lesion in lesions),
             "low_resolution": max(image.size) < LOW_RESOLUTION_SIDE,
+            **mode_info,
         }
+
+    def lesion_list(self, boxes, scores, types, probs, keep):
+        return [
+            {
+                "box": [round(float(v), 1) for v in box],
+                "score": round(float(score), 3),
+                "type": kind,
+                "type_vi": LESION_VI[kind],
+                "type_conf": round(float(p.max()), 3),
+                "type_confident": bool(p.max() >= self.type_threshold),
+                "suspect": bool(score < self.conf),
+            }
+            for box, score, kind, p, k in zip(boxes, scores, types, probs, keep)
+            if k
+        ]
