@@ -17,3 +17,5 @@ pillow
 fastapi
 uvicorn[standard]
 python-multipart
+anthropic>=2.3.0
+python-dotenv>=1.0
