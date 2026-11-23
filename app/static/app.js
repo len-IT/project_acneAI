@@ -69,7 +69,7 @@ function showError(message) {
   errorBox.hidden = !message;
 }
 
-function loadFile(file) {
+function loadFile(file, afterLoad) {
   showError("");
   if (!file.type.startsWith("image/")) {
     showError("Tệp đã chọn không phải ảnh. Hãy chọn ảnh JPG hoặc PNG.");
@@ -79,6 +79,7 @@ function loadFile(file) {
   image.onload = () => {
     picture = image;
     result = null;
+    markActiveHistory("");
     dropText.textContent = file.name;
     submit.disabled = false;
     document.getElementById("empty").hidden = true;
@@ -87,6 +88,7 @@ function loadFile(file) {
     document.getElementById("lowRes").hidden = true;
     document.getElementById("meta").textContent = `${image.naturalWidth} × ${image.naturalHeight} px`;
     draw();
+    if (afterLoad) afterLoad();
   };
   image.src = URL.createObjectURL(file);
 }
@@ -269,6 +271,18 @@ askForm.addEventListener("submit", (event) => {
   ask(question);
 });
 
+function showResult(body) {
+  result = body;
+  hidden.clear();
+  draw();
+  renderLedger();
+  renderSeverity();
+  renderRegimen();
+  resetAssistant();
+  document.getElementById("results").hidden = false;
+  document.getElementById("lowRes").hidden = !body.low_resolution;
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!fileInput.files[0]) {
@@ -281,24 +295,19 @@ form.addEventListener("submit", async (event) => {
   document.getElementById("loading").hidden = false;
   try {
     const data = new FormData(form);
+    data.delete("source");
     data.set("image", fileInput.files[0]);
     data.set("pregnant", form.pregnant.checked ? "1" : "0");
     data.set("sensitive_skin", form.sensitive_skin.checked ? "1" : "0");
     data.set("screening", form.screening.value);
+    data.set("save_history", form.save_history.checked ? "1" : "0");
     const response = await fetch("/api/analyze", { method: "POST", body: data });
     const body = await response.json();
     if (!response.ok) throw new Error(body.detail || "Máy chủ không xử lý được ảnh.");
-    result = body;
-    hidden.clear();
-    draw();
-    renderLedger();
-    renderSeverity();
-    renderRegimen();
-    resetAssistant();
-    document.getElementById("results").hidden = false;
-    document.getElementById("lowRes").hidden = !body.low_resolution;
+    showResult(body);
     document.getElementById("meta").textContent =
       `${picture.naturalWidth} × ${picture.naturalHeight} px · xử lý trong ${(body.elapsed_ms / 1000).toFixed(1)} giây`;
+    if (body.history_id) refreshHistory(body.history_id);
   } catch (error) {
     showError(error.message === "Failed to fetch" ? "Không kết nối được máy chủ. Kiểm tra server đang chạy." : error.message);
   } finally {
