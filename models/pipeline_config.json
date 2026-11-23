@@ -18,5 +18,9 @@
   "classifier_conf_threshold": 0.64,
   "severity_cnn_weight": 0.8,
   "screening_conf": 0.05,
-  "screening_input_conf": 0.01
+  "screening_input_conf": 0.01,
+  "realtime_imgsz": 1280,
+  "realtime_conf": 0.177,
+  "realtime_classifier": "cnxs22k_288",
+  "realtime_flip_views": false
 }
