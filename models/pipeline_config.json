@@ -16,5 +16,7 @@
     "v1_convnext_small"
   ],
   "classifier_conf_threshold": 0.64,
-  "severity_cnn_weight": 0.8
+  "severity_cnn_weight": 0.8,
+  "screening_conf": 0.05,
+  "screening_input_conf": 0.01
 }
