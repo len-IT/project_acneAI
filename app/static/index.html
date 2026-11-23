@@ -64,6 +64,15 @@
         </label>
       </fieldset>
 
+      <fieldset class="profile">
+        <legend>Chế độ khoanh nốt</legend>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="screening" value="0" checked><span>Chính xác</span></label>
+          <label><input type="radio" name="screening" value="1"><span>Sàng lọc</span></label>
+        </div>
+        <p class="hint" id="modeHint">Chỉ khoanh nốt mô hình khá chắc chắn. Ít khoanh nhầm, nhưng có thể bỏ sót nốt mờ.</p>
+      </fieldset>
+
       <button class="primary" id="submit" type="submit" disabled>Phân tích ảnh</button>
       <p class="error" id="error" role="alert" hidden></p>
     </form>
@@ -94,6 +103,7 @@
         <p class="hint">Bấm vào từng loại để ẩn hoặc hiện trên ảnh.</p>
         <ul class="ledger" id="ledger"></ul>
         <p class="hint uncertain" id="uncertainNote" hidden></p>
+        <p class="hint screening" id="screeningNote" hidden></p>
       </div>
 
       <div class="block">
@@ -108,11 +118,30 @@
       </div>
 
       <div class="block regimen" id="regimen"></div>
+
+      <div class="block assistant" id="assistant" hidden>
+        <div class="block-head">
+          <h2>Hỏi trợ lý về kết quả</h2>
+          <span class="muted">Trợ lý chỉ đọc số liệu ở trên, không xem ảnh</span>
+        </div>
+        <div class="chat" id="chatLog" aria-live="polite"></div>
+        <div class="chips" id="chips">
+          <button type="button" data-q="Hãy giải thích ngắn gọn kết quả phân tích này cho tôi.">Giải thích kết quả</button>
+          <button type="button" data-q="Tôi nên dùng phác đồ này theo thứ tự nào, sáng và tối?">Dùng phác đồ thế nào?</button>
+          <button type="button" data-q="Thường bao lâu thì thấy mụn đỡ nếu làm theo phác đồ?">Bao lâu thì đỡ?</button>
+          <button type="button" data-q="Với kết quả này tôi có cần đi khám bác sĩ da liễu không?">Có cần đi khám?</button>
+        </div>
+        <form class="ask" id="askForm">
+          <input id="askInput" type="text" maxlength="1000" placeholder="Nhập câu hỏi, ví dụ: da dầu có dùng được không?" aria-label="Câu hỏi cho trợ lý">
+          <button type="submit" id="askButton">Gửi</button>
+        </form>
+        <p class="hint">Câu trả lời do mô hình ngôn ngữ lớn Claude tạo ra dựa trên kết quả và phác đồ ở trên, có thể chưa chính xác. Không thay thế bác sĩ.</p>
+      </div>
     </div>
   </section>
 </main>
 
-<footer class="foot">Mô hình: YOLO11 phát hiện nốt mụn · CNN phân loại 6 loại · mô hình gợi ý phác đồ huấn luyện trên dữ liệu ACNE04 và phác đồ AAD 2024 / Bộ Y tế.</footer>
+<footer class="foot">Mô hình: YOLO11 phát hiện nốt mụn · CNN phân loại 6 loại · mô hình gợi ý phác đồ huấn luyện trên dữ liệu ACNE04 và phác đồ AAD 2024 / Bộ Y tế · trợ lý hỏi đáp dùng Claude API.</footer>
 <script src="/static/app.js"></script>
 </body>
 </html>
