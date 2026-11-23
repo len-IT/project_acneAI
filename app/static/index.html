@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản đồ mụn – Phát hiện và gợi ý điều trị</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <p class="brand-name">Bản đồ mụn</p>
+      <p class="brand-sub">Phát hiện từng nốt mụn, phân loại và gợi ý phác đồ bằng học sâu</p>
+    </div>
+  </div>
+  <span class="tag">Demo đồ án · không thay thế bác sĩ</span>
+</header>
+
+<main class="layout">
+  <aside class="panel intake">
+    <h1 class="title">Phân tích ảnh khuôn mặt</h1>
+    <p class="lead">Chụp chính diện hoặc nghiêng, đủ sáng, không dùng filter làm mịn da.</p>
+
+    <form id="form" novalidate>
+      <label class="drop" id="drop" for="file">
+        <input id="file" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16l4-4 3 3 5-5 4 4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+        </span>
+        <span class="drop-text" id="dropText">Kéo thả ảnh vào đây hoặc <u>chọn ảnh</u></span>
+        <span class="drop-hint">JPG, PNG · tối đa 15MB</span>
+      </label>
+
+      <fieldset class="profile">
+        <legend>Hồ sơ người dùng</legend>
+        <label class="field">
+          <span>Độ tuổi</span>
+          <select name="age_group" id="age">
+            <option value="0">Dưới 12 tuổi</option>
+            <option value="1">12 – 17 tuổi</option>
+            <option value="2" selected>18 – 30 tuổi</option>
+            <option value="3">Trên 30 tuổi</option>
+          </select>
+        </label>
+        <div class="field">
+          <span>Giới tính</span>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="is_female" value="0" checked><span>Nam</span></label>
+            <label><input type="radio" name="is_female" value="1"><span>Nữ</span></label>
+          </div>
+        </div>
+        <label class="check" id="pregnantRow" hidden>
+          <input type="checkbox" name="pregnant" value="1">
+          <span>Đang mang thai hoặc cho con bú</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="sensitive_skin" value="1">
+          <span>Da nhạy cảm, dễ kích ứng</span>
+        </label>
+      </fieldset>
+
+      <button class="primary" id="submit" type="submit" disabled>Phân tích ảnh</button>
+      <p class="error" id="error" role="alert" hidden></p>
+    </form>
+  </aside>
+
+  <section class="panel stage" aria-live="polite">
+    <div class="empty" id="empty">
+      <p class="empty-title">Chưa có ảnh</p>
+      <p>Chọn một ảnh khuôn mặt ở bên trái. Mỗi nốt mụn tìm thấy sẽ được khoanh theo màu của loại mụn.</p>
+      <ul class="legend-preview" id="legendPreview"></ul>
+    </div>
+
+    <div class="viewer" id="viewer" hidden>
+      <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+        <div class="loading" id="loading" hidden><span class="spinner"></span>Đang phân tích từng vùng da…</div>
+      </div>
+      <p class="meta" id="meta"></p>
+      <p class="notice" id="lowRes" hidden>Ảnh có độ phân giải thấp (cạnh dài dưới 1000 px), nốt mụn nhỏ dễ bị bỏ sót hoặc nhận nhầm loại. Nên chụp lại bằng camera sau, đủ sáng.</p>
+    </div>
+
+    <div class="results" id="results" hidden>
+      <div class="block">
+        <div class="block-head">
+          <h2>Sổ đếm tổn thương</h2>
+          <span class="muted" id="totalLine"></span>
+        </div>
+        <p class="hint">Bấm vào từng loại để ẩn hoặc hiện trên ảnh.</p>
+        <ul class="ledger" id="ledger"></ul>
+        <p class="hint uncertain" id="uncertainNote" hidden></p>
+      </div>
+
+      <div class="block">
+        <div class="block-head"><h2>Mức độ (thang Hayashi)</h2><span class="sev-name" id="sevName"></span></div>
+        <ol class="scale" id="scale">
+          <li>Nhẹ<small>≤ 5 nốt</small></li>
+          <li>Trung bình<small>6 – 20</small></li>
+          <li>Nặng<small>21 – 50</small></li>
+          <li>Rất nặng<small>&gt; 50</small></li>
+        </ol>
+        <p class="hint">Ngưỡng đếm của thang Hayashi tính trên nửa khuôn mặt. Mức độ do mô hình học từ đánh giá của bác sĩ da liễu trên bộ ACNE04, không chỉ dựa vào tổng số nốt.</p>
+      </div>
+
+      <div class="block regimen" id="regimen"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Mô hình: YOLO11 phát hiện nốt mụn · CNN phân loại 6 loại · mô hình gợi ý phác đồ huấn luyện trên dữ liệu ACNE04 và phác đồ AAD 2024 / Bộ Y tế.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
