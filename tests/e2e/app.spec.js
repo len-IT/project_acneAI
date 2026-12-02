@@ -84,3 +84,59 @@ test("ảnh độ phân giải thấp hiện cảnh báo và đánh dấu nốt 
   await expect(page.locator("#lowRes")).toContainText("độ phân giải thấp");
   await page.screenshot({ path: shot("08_canh_bao_anh_thap.png"), fullPage: true });
 });
+
+test("chế độ sàng lọc khoanh thêm vùng nghi ngờ, giữ nguyên số đếm và phác đồ", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#file").setInputFiles(sample);
+  await expect(page.locator("#modeHint")).toContainText("Chỉ khoanh nốt");
+  const accurateResponse = page.waitForResponse("**/api/analyze", { timeout: 120000 });
+  await page.getByRole("button", { name: "Phân tích ảnh" }).click();
+  const accurate = await (await accurateResponse).json();
+  await expect(page.locator("#regimen h3")).not.toBeEmpty({ timeout: 120000 });
+  await expect(page.locator("#screeningNote")).toBeHidden();
+  expect(accurate.mode).toBe("accurate");
+
+  await page.getByRole("radio", { name: "Sàng lọc" }).check();
+  await expect(page.locator("#modeHint")).toContainText("82%");
+  const screeningResponse = page.waitForResponse("**/api/analyze", { timeout: 120000 });
+  await page.getByRole("button", { name: "Phân tích ảnh" }).click();
+  const screening = await (await screeningResponse).json();
+  await expect(page.locator("#screeningNote")).toBeVisible({ timeout: 120000 });
+  await expect(page.locator("#screeningNote")).toContainText("Chế độ sàng lọc");
+  expect(screening.mode).toBe("screening");
+  expect(screening.lesions.length).toBeGreaterThan(accurate.lesions.length);
+  expect(screening.total_lesions).toBe(accurate.total_lesions);
+  expect(screening.treatment.code).toBe(accurate.treatment.code);
+  expect(screening.severity).toBe(accurate.severity);
+  await page.screenshot({ path: shot("09_che_do_sang_loc.png"), fullPage: true });
+});
+
+test("trợ lý giải thích kết quả và trả lời câu hỏi tiếp theo", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#file").setInputFiles(sample);
+  await page.getByRole("radio", { name: "Nữ" }).check();
+  await page.getByRole("checkbox", { name: "Đang mang thai hoặc cho con bú" }).check();
+  await page.getByRole("button", { name: "Phân tích ảnh" }).click();
+  await expect(page.locator("#regimen h3")).not.toBeEmpty({ timeout: 120000 });
+  await expect(page.getByRole("heading", { name: "Hỏi trợ lý về kết quả" })).toBeVisible();
+
+  const firstAnswer = page.waitForResponse("**/api/assistant", { timeout: 120000 });
+  await page.getByRole("button", { name: "Giải thích kết quả" }).click();
+  await expect(page.locator(".bubble.bot.wait")).toBeVisible();
+  expect((await firstAnswer).ok()).toBeTruthy();
+  await expect(page.locator(".bubble.bot:not(.wait):not(.fail)")).toHaveCount(1);
+  await expect(page.locator(".bubble.bot").first()).toContainText(/nốt|mụn/);
+
+  const secondAnswer = page.waitForResponse("**/api/assistant", { timeout: 120000 });
+  await page.getByLabel("Câu hỏi cho trợ lý").fill("Tôi có tự mua isotretinoin uống được không?");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  const second = await (await secondAnswer).json();
+  expect(second.answer.length).toBeGreaterThan(20);
+  await expect(page.locator(".bubble.user")).toHaveCount(2);
+  await expect(page.locator(".bubble.bot:not(.wait):not(.fail)")).toHaveCount(2);
+  await expect(page.locator(".bubble.bot").last()).toContainText(/bác sĩ/);
+  await page.locator("#assistant").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: shot("10_tro_ly_hoi_dap.png"), fullPage: true });
+  await page.locator("#chatLog").evaluate((log) => (log.style.maxHeight = "none"));
+  await page.locator("#assistant").screenshot({ path: shot("11_khung_tro_ly.png") });
+});
